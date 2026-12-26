@@ -11,11 +11,13 @@ plugins {
     id("com.diffplug.spotless") version "8.11.0"
     id("io.gitlab.arturbosch.detekt") version "1.23.8"
     id("org.jetbrains.kotlinx.kover") version "0.9.11"
+    `maven-publish`
 }
 
 group = "io.github.trysac"
 version = "0.1.0"
-description = "Detekt rule set for structured concurrency in Kotlin: GlobalScope, hardcoded dispatchers, runBlocking and swallowed cancellation"
+description =
+    "Detekt rule set for structured concurrency in Kotlin: GlobalScope, hardcoded dispatchers, runBlocking and swallowed cancellation"
 
 // Build output; the gates image moves it out of the mounted repository (FABRICA_BUILD_DIR).
 providers.environmentVariable("FABRICA_BUILD_DIR").orNull?.takeIf { it.isNotEmpty() }?.let {
@@ -24,6 +26,15 @@ providers.environmentVariable("FABRICA_BUILD_DIR").orNull?.takeIf { it.isNotEmpt
 
 repositories {
     mavenCentral()
+}
+
+// Lets `./gradlew publishToMavenLocal` install the library until it is on Maven Central.
+publishing {
+    publications {
+        create<MavenPublication>("library") {
+            from(components["java"])
+        }
+    }
 }
 
 dependencyLocking {
@@ -50,6 +61,8 @@ dependencies {
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
     testImplementation("net.jqwik:jqwik:1.10.2")
+    implementation("io.gitlab.arturbosch.detekt:detekt-api:1.23.8")
+    testImplementation("io.gitlab.arturbosch.detekt:detekt-test:1.23.8")
 }
 
 // CI-only conformance tier: tests tagged @Tag("conformance") run only when FABRICA_CI=1 (the CI
