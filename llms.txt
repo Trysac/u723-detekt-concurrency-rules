@@ -1,0 +1,16 @@
+# detekt-concurrency-rules
+
+> Detekt rule set for structured concurrency in Kotlin: GlobalScope, hardcoded dispatchers, runBlocking and swallowed cancellation Kotlin library `io.github.trysac:detekt-concurrency-rules`, package
+> `io.github.trysac.detekt_concurrency_rules`, MIT licensed, Kotlin 2 on Java >= 21, standard library only.
+
+## Docs
+
+- [README](README.md): problem, install, usage example
+- [AGENTS](AGENTS.md): commands, folder map, conventions, limits
+- [Architecture](docs/ARCHITECTURE.md): shape of the library and its public API
+- [Testing](docs/TESTING.md): how to run and extend the tests
+
+## Optional
+
+- [Stack](docs/STACK.md): tools used and discarded
+- [Changelog](CHANGELOG.md): release history
