@@ -1,30 +1,31 @@
 # Architecture
 
-## Purpose
+This document describes the architecture of the `detekt-concurrency-rules` library.
 
-`io.github.trysac:detekt-concurrency-rules` is a small, dependency-free Kotlin library: Detekt rule set for structured concurrency in Kotlin: GlobalScope, hardcoded dispatchers, runBlocking and swallowed cancellation
+The library is a Detekt rule set that enforces structured concurrency best practices in Kotlin code. It consists of:
 
-## Shape
+- Five rule implementations:
+  - `GlobalScopeUsage`
+  - `HardcodedDispatcher`
+  - `RunBlockingInSuspend`
+  - `SwallowedCancellation`
+  - `ThreadSleepInSuspend`
+- A rule set provider `ConcurrencyRuleSetProvider` that registers the rules under the id `concurrency`.
+- A service loader file so Detekt can discover the provider automatically.
 
-```text
-caller code --> package io.github.trysac.detekt_concurrency_rules (src/main/kotlin)
-                    |
-                    +-- objects and top-level functions that are pure; no I/O, no global mutable state
-                    +-- internal or private helpers (optional)
-```
+## Rule design
 
-- **Public API**: every public declaration of the package. `internal` and `private` declarations
-  may change without a major version.
-- **Errors**: invalid input throws an `IllegalArgumentException` subclass of the library (such as
-  `BlankInputException`) documented with `@throws`. The library never prints or exits.
-- **Side effects**: none. If a feature needs I/O, accept an `InputStream`, a `Reader` or a small
-  interface instead of opening resources, and record the choice in an ADR.
+All rules extend `ConcurrencyRule`, which is an abstract base class that manages a stack to track whether the current PSI element is inside a `suspend` function. This is needed by `RunBlockingInSuspend`, `SwallowedCancellation`, and `ThreadSleepInSuspend`.
 
-## Quality contract
+Each rule overrides the appropriate `visit*` method from the Kotlin PSI visitor and reports findings using Detekt's `report` function with a `CodeSmell`.
 
-`scripts/Check.java` is the single definition of the gates; `fabrica.json` tells the factory and CI
-how to run it. See [TESTING.md](TESTING.md).
+The rules are purely syntactic and do not use type resolution. This means they can run on source files without requiring the project's classpath, but it also leads to some false positives and negatives as documented in the README.
 
-## Decisions
+## Testing
 
-Architecture decisions are recorded in [decisions/](decisions/) as numbered ADRs.
+Tests are written using JUnit 5 and the `detekt-test` library. Each rule has a dedicated test class with at least two positive and two negative cases. The provider is tested using `ServiceLoader` to ensure it is discoverable and returns exactly five rules.
+
+## Future work
+
+- Add type resolution to improve accuracy.
+- Support auto-correction (not currently implemented).

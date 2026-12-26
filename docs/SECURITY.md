@@ -1,26 +1,21 @@
-# Security notes
+# Security
 
-## Threat model
+This library is a static analysis Detekt rule set. It reads Kotlin source through the Kotlin PSI and reports findings; it performs no network access and no runtime I/O.
 
-`io.github.trysac:detekt-concurrency-rules` is a pure library without I/O. The main risks are:
+## Defended
 
-- **Supply chain**: a compromised dependency, Gradle plugin or CI action. Mitigation: standard
-  library only, every plugin and dependency pinned to an exact version in `build.gradle.kts`,
-  every resolved configuration locked in `gradle.lockfile`, the Gradle distribution pinned by its
-  SHA-256, OSV-Scanner over the locked library dependencies and over the whole lockfile in the
-  gates, Dependabot weekly updates, actions pinned by commit SHA, minimal workflow permissions.
-- **Leaked secrets**: tokens committed by mistake. Mitigation: `gitleaks` runs in the local gates
-  and in CI; `.env` files are git-ignored.
-- **Insecure code**: command injection, unsafe deserialization, disabled TLS verification.
-  Mitigation: detekt and the Kotlin compiler with warnings as errors, and the factory's Semgrep
-  rules (`.semgrep/factory-rules.yml`, `nosemgrep` ignored); fix the code instead of silencing it.
-- **Untrusted input**: callers may pass hostile strings. Mitigation: validate input and throw
-  explicit, documented exceptions; never deserialize untrusted bytes with `ObjectInputStream`;
-  never start a shell with untrusted data.
+- The rules operate on source syntax only and do not execute analyzed code.
+- `HardcodedDispatcher` skips `Dispatchers.IO` in default parameter values.
+- `SwallowedCancellation` skips a broad catch when the catch body rethrows the caught parameter or when a preceding `CancellationException` catch rethrows it.
+- The rule set is discovered through the standard `RuleSetProvider` service descriptor.
 
-## Publishing
+## Not defended
 
-Releases are git tags; publishing to Maven Central needs a namespace account and a signing key,
-which are never stored in the repository.
+- No type resolution: type aliases, imported aliases and receivers not written as the exact text `GlobalScope`, `Dispatchers.IO` or `Thread` are not recognised.
+- `GlobalScopeUsage` checks receiver text `GlobalScope` and callee `launch` or `async`; other `GlobalScope` uses are not reported.
+- `HardcodedDispatcher` checks the first argument text exactly `Dispatchers.IO` inside `withContext`; other dispatchers or injected values are not reported.
+- `RunBlockingInSuspend` and `ThreadSleepInSuspend` rely on the lexical suspend-function stack in `ConcurrencyRule`; calls outside a `suspend` function are not reported.
+- `SwallowedCancellation` checks catch parameter type simple names `Exception` and `Throwable`; rethrow detection looks for `throw <parameterName>` in the catch body and for a preceding `CancellationException` catch that rethrows its parameter. Wrapping or propagating the exception another way is not recognised.
+- No automatic correction, no resource limits beyond the Kotlin PSI, and no sandboxing.
 
-To report a vulnerability, see [SECURITY.md](../SECURITY.md).
+Report security vulnerabilities by opening an issue on the repository.

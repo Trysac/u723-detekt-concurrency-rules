@@ -9,4 +9,5 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- Added: Detekt rule set for structured concurrency with five rules.
 - Initial project structure from the factory utility template.
